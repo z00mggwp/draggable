@@ -598,9 +598,14 @@ function measureFrame(mirror) {
   mirror.style.transform = 'none';
 
   const rect = mirror.getBoundingClientRect();
+
+  // Moving it tells how long 100 pixels are here
+  mirror.style.transform = 'translate3d(100px, 100px, 0)';
+
+  const moved = mirror.getBoundingClientRect();
   const scale = {
-    x: ratio(rect.width, mirror.offsetWidth),
-    y: ratio(rect.height, mirror.offsetHeight),
+    x: (moved.left - rect.left) / 100 || 1,
+    y: (moved.top - rect.top) / 100 || 1,
   };
   const holder = findHolder(mirror);
   const holderRect = holder && holder.getBoundingClientRect();
@@ -661,13 +666,6 @@ function holdsFixedElements(style) {
       style.getPropertyValue('will-change'),
     )
   );
-}
-
-function ratio(shown, own) {
-  const value = shown / own;
-
-  // Without a zoom the two differ only because one of them is rounded
-  return Number.isFinite(value) && Math.abs(value - 1) > 0.02 ? value : 1;
 }
 
 function round(value) {

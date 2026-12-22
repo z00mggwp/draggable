@@ -159,7 +159,8 @@ test('a finger sorts on a scrolled page, and a second one changes nothing', {ski
   await send('touchStart', at(1, 50), at(2, 170));
   await page.waitForTimeout(200);
   assert.equal(await page.locator('.draggable-mirror').count(), 1);
-  await send('touchEnd', at(1, 50));
+  // Without the second finger: it was lifted
+  await send('touchMove', at(1, 50));
   assert.equal(await page.evaluate(() => window.sortable.isDragging()), true);
 
   await send('touchMove', at(1, 95));
@@ -180,7 +181,13 @@ test('the demo works with keys, and does not overflow', async (t) => {
   await page.goto(new URL('../demo/index.html', import.meta.url).href);
   mkdirSync(`${root}pictures`, {recursive: true});
   await frames(page);
-  await page.focus('.songs li:nth-child(2)');
+  // Firefox gives the focus to a new page a moment after it was loaded
+  const song = page.locator('.songs li').nth(1);
+  for (let i = 0; i < 20 && !(await song.evaluate((element) => element === document.activeElement)); i++) {
+    await song.focus();
+    await page.waitForTimeout(50);
+  }
+  assert.ok(await song.evaluate((element) => element === document.activeElement), 'the song has the focus');
   await press(page, 'Space', 'ArrowRight', 'ArrowDown');
   await page.waitForTimeout(300);
   await page.screenshot({path: `${root}pictures/${name}-keyboard.png`});

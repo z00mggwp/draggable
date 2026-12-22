@@ -166,15 +166,13 @@ describe('Things that were broken', () => {
     const [list] = lists;
     list.style.filter = 'blur(0px)';
     list.getBoundingClientRect = () => ({left: 40, top: 60});
-    const rect = jest
-      .spyOn(HTMLLIElement.prototype, 'getBoundingClientRect')
-      .mockReturnValue({left: 40, top: 60, width: 200, height: 40});
-    const width = jest
-      .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
-      .mockReturnValue(100);
-    const height = jest
-      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
-      .mockReturnValue(20);
+    // Twice as large as its own pixels, like with `zoom: 2`
+    HTMLLIElement.prototype.getBoundingClientRect = function () {
+      const [x, y] = (
+        this.style.transform.match(/-?[\d.]+(?=px)/g) || [0, 0]
+      ).map(Number);
+      return {left: 40 + x * 2, top: 60 + y * 2, width: 200, height: 40};
+    };
     pickUp(items[0], {clientX: 50, clientY: 70});
     await waitForPromisesToResolve();
     moveMouse(items[0], {clientX: 150, clientY: 90});
@@ -182,9 +180,7 @@ describe('Things that were broken', () => {
 
     // 100 and 20 pixels on the screen are half as many in the list
     expect(draggable.mirror.style.transform).toBe('translate3d(50px, 10px, 0)');
-    rect.mockRestore();
-    width.mockRestore();
-    height.mockRestore();
+    delete HTMLLIElement.prototype.getBoundingClientRect;
     releaseMouse(document.body);
   });
 
