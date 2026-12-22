@@ -290,14 +290,43 @@ export class DragPressureEvent extends DragEvent<DragPressureEventData> {
 }
 
 /**
+ * DragStopEventData
+ * @interface DragStopEventData
+ */
+interface DragStopEventData extends DragEventData {
+  over?: HTMLElement | null;
+  overContainer?: HTMLElement | null;
+}
+
+/**
  * Drag stop event
  * @class DragStopEvent
  * @module DragStopEvent
  * @extends DragEvent
  */
-export class DragStopEvent extends DragEvent<DragEventData> {
+export class DragStopEvent extends DragEvent<DragStopEventData> {
   static type = 'drag:stop';
   static cancelable = true;
+
+  /**
+   * Draggable element it was over last
+   * @property over
+   * @type {HTMLElement|null}
+   * @readonly
+   */
+  get over() {
+    return this.data.over;
+  }
+
+  /**
+   * Draggable container it was over last
+   * @property overContainer
+   * @type {HTMLElement|null}
+   * @readonly
+   */
+  get overContainer() {
+    return this.data.overContainer;
+  }
 }
 
 /**
@@ -306,6 +335,26 @@ export class DragStopEvent extends DragEvent<DragEventData> {
  * @module DragStoppedEvent
  * @extends DragEvent
  */
-export class DragStoppedEvent extends DragEvent<DragEventData> {
+export class DragStoppedEvent extends DragEvent<DragStopEventData> {
   static type = 'drag:stopped';
+
+  /**
+   * Draggable element it was over last
+   * @property over
+   * @type {HTMLElement|null}
+   * @readonly
+   */
+  get over() {
+    return this.data.over;
+  }
+
+  /**
+   * Draggable container it was over last
+   * @property overContainer
+   * @type {HTMLElement|null}
+   * @readonly
+   */
+  get overContainer() {
+    return this.data.overContainer;
+  }
 }

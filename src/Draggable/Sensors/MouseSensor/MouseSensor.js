@@ -85,7 +85,7 @@ export default class MouseSensor extends Sensor {
     }
     const container = closest(event.target, this.containers);
 
-    if (!container) {
+    if (!container || this.isIgnored(event.target)) {
       return;
     }
 
@@ -239,6 +239,7 @@ export default class MouseSensor extends Sensor {
     });
 
     this.trigger(this.currentContainer, dragStopEvent);
+    preventNextClick();
 
     document.removeEventListener(
       'contextmenu',
@@ -260,6 +261,19 @@ export default class MouseSensor extends Sensor {
   [onContextMenuWhileDragging](event) {
     event.preventDefault();
   }
+}
+
+/**
+ * Browsers click after the mouse button is released, and would follow a link that was dragged
+ */
+function preventNextClick() {
+  const prevent = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  document.addEventListener('click', prevent, true);
+  setTimeout(() => document.removeEventListener('click', prevent, true));
 }
 
 function preventNativeDragStart(event) {

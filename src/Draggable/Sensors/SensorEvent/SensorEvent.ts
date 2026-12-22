@@ -6,6 +6,7 @@ interface SensorEventData {
   target: HTMLElement;
   container: HTMLElement;
   originalSource: HTMLElement;
+  source?: HTMLElement;
   originalEvent?: Event;
   pressure?: number;
 }
@@ -76,6 +77,16 @@ export class SensorEvent extends AbstractEvent<SensorEventData> {
    */
   get originalSource() {
     return this.data.originalSource;
+  }
+
+  /**
+   * The copy that is moved around, once dragging has started
+   * @property source
+   * @type {HTMLElement|undefined}
+   * @readonly
+   */
+  get source() {
+    return this.data.source;
   }
 
   /**

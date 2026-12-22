@@ -2,7 +2,7 @@ import {closest} from 'shared/utils';
 
 import {Announcement, Focusable, Mirror, Scrollable} from './Plugins';
 import Emitter from './Emitter';
-import {MouseSensor, TouchSensor} from './Sensors';
+import {KeyboardSensor, MouseSensor, TouchSensor} from './Sensors';
 import {
   DraggableInitializedEvent,
   DraggableDestroyEvent,
@@ -36,7 +36,11 @@ const defaultAnnouncements = {
       event.source.textContent.trim() || event.source.id || 'draggable element'
     }`,
   'drag:stop': (event) =>
-    `Released ${
+    `${
+      event.sensorEvent && event.sensorEvent.canceled()
+        ? 'Put back'
+        : 'Released'
+    } ${
       event.source.textContent.trim() || event.source.id || 'draggable element'
     }`,
 };
@@ -56,6 +60,7 @@ const defaultClasses = {
 export const defaultOptions = {
   draggable: '.draggable-source',
   handle: null,
+  ignore: null,
   delay: {},
   distance: 0,
   placedTimeout: 800,
@@ -93,7 +98,7 @@ export default class Draggable {
    * @property {TouchSensor} Sensors.TouchSensor
    * @type {Object}
    */
-  static Sensors = {MouseSensor, TouchSensor};
+  static Sensors = {MouseSensor, TouchSensor, KeyboardSensor};
 
   /**
    * Draggable constructor.
@@ -198,6 +203,9 @@ export default class Draggable {
    * deactivates sensors and plugins
    */
   destroy() {
+    // Otherwise the copy would stay and the original element would stay hidden
+    this.cancel({revert: true});
+
     document.removeEventListener('drag:start', this[onDragStart], true);
     document.removeEventListener('drag:move', this[onDragMove], true);
     document.removeEventListener('drag:stop', this[onDragStop], true);
@@ -409,9 +417,27 @@ export default class Draggable {
 
   /**
    * Cancel dragging immediately
+   * @param {Object} options - Options
+   * @param {Boolean} options.revert - Put the element back to where it was picked up
    */
-  cancel() {
+  cancel({revert = false} = {}) {
+    if (revert && this.dragging) {
+      this.revert();
+    }
+
     this[dragStop]();
+  }
+
+  /**
+   * Puts the dragged element back to where it was picked up
+   * @protected
+   */
+  revert() {
+    // The original element is hidden, and has stayed where it was
+    this.originalSource.parentNode.insertBefore(
+      this.source,
+      this.originalSource,
+    );
   }
 
   /**
@@ -424,6 +450,12 @@ export default class Draggable {
     const {target, container, originalSource} = sensorEvent;
 
     if (!this.containers.includes(container)) {
+      return;
+    }
+
+    // A second finger or another sensor would leave a copy of the first element behind
+    if (this.dragging) {
+      sensorEvent.cancel();
       return;
     }
 
@@ -463,11 +495,15 @@ export default class Draggable {
       sensorEvent,
     });
 
+    // Lets the sensor know which element is moved around
+    sensorEvent.data.source = this.source;
+
     this.trigger(dragStartEvent);
 
     this.dragging = !dragStartEvent.canceled();
 
     if (dragStartEvent.canceled()) {
+      sensorEvent.cancel();
       this.source.remove();
       this.originalSource.style.display = null;
       return;
@@ -616,7 +652,9 @@ export default class Draggable {
     const dragStopEvent = new DragStopEvent({
       source: this.source,
       originalSource: this.originalSource,
-      sensorEvent: event ? event.sensorEvent : null,
+      over: this.currentOver || null,
+      overContainer: this.currentOverContainer || null,
+      sensorEvent: event ? getSensorEvent(event) : null,
       sourceContainer: this.sourceContainer,
     });
 
@@ -678,7 +716,9 @@ export default class Draggable {
     const dragStoppedEvent = new DragStoppedEvent({
       source: this.source,
       originalSource: this.originalSource,
-      sensorEvent: event ? event.sensorEvent : null,
+      over: this.currentOver || null,
+      overContainer: this.currentOverContainer || null,
+      sensorEvent: event ? getSensorEvent(event) : null,
       sourceContainer: this.sourceContainer,
     });
 
@@ -695,6 +735,14 @@ export default class Draggable {
    * Drag stop handler
    */
   [onDragStop](event) {
+    if (!this.dragging) {
+      return;
+    }
+
+    if (getSensorEvent(event).canceled()) {
+      this.revert();
+    }
+
     this[dragStop](event);
   }
 

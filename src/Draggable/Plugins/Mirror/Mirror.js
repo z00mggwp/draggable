@@ -14,7 +14,6 @@ export const onDragMove = Symbol('onDragMove');
 export const onDragStop = Symbol('onDragStop');
 export const onMirrorCreated = Symbol('onMirrorCreated');
 export const onMirrorMove = Symbol('onMirrorMove');
-export const onScroll = Symbol('onScroll');
 export const getAppendableContainer = Symbol('getAppendableContainer');
 
 /**
@@ -68,31 +67,11 @@ export default class Mirror extends AbstractPlugin {
       ...this.getOptions(),
     };
 
-    /**
-     * Scroll offset for touch devices because the mirror is positioned fixed
-     * @property {Object} scrollOffset
-     * @property {Number} scrollOffset.x
-     * @property {Number} scrollOffset.y
-     */
-    this.scrollOffset = {x: 0, y: 0};
-
-    /**
-     * Initial scroll offset for touch devices because the mirror is positioned fixed
-     * @property {Object} scrollOffset
-     * @property {Number} scrollOffset.x
-     * @property {Number} scrollOffset.y
-     */
-    this.initialScrollOffset = {
-      x: window.scrollX,
-      y: window.scrollY,
-    };
-
     this[onDragStart] = this[onDragStart].bind(this);
     this[onDragMove] = this[onDragMove].bind(this);
     this[onDragStop] = this[onDragStop].bind(this);
     this[onMirrorCreated] = this[onMirrorCreated].bind(this);
     this[onMirrorMove] = this[onMirrorMove].bind(this);
-    this[onScroll] = this[onScroll].bind(this);
   }
 
   /**
@@ -131,15 +110,6 @@ export default class Mirror extends AbstractPlugin {
     if (dragEvent.canceled()) {
       return;
     }
-
-    if ('ontouchstart' in window) {
-      document.addEventListener('scroll', this[onScroll], true);
-    }
-
-    this.initialScrollOffset = {
-      x: window.scrollX,
-      y: window.scrollY,
-    };
 
     const {source, originalSource, sourceContainer, sensorEvent} = dragEvent;
 
@@ -235,13 +205,6 @@ export default class Mirror extends AbstractPlugin {
   }
 
   [onDragStop](dragEvent) {
-    if ('ontouchstart' in window) {
-      document.removeEventListener('scroll', this[onScroll], true);
-    }
-
-    this.initialScrollOffset = {x: 0, y: 0};
-    this.scrollOffset = {x: 0, y: 0};
-
     if (!this.mirror) {
       return;
     }
@@ -261,13 +224,8 @@ export default class Mirror extends AbstractPlugin {
     if (!mirrorDestroyEvent.canceled()) {
       this.mirror.remove();
     }
-  }
 
-  [onScroll]() {
-    this.scrollOffset = {
-      x: window.scrollX - this.initialScrollOffset.x,
-      y: window.scrollY - this.initialScrollOffset.y,
-    };
+    this.mirror = null;
   }
 
   /**
@@ -295,7 +253,6 @@ export default class Mirror extends AbstractPlugin {
       source,
       sensorEvent,
       mirrorClasses,
-      scrollOffset: this.scrollOffset,
       options: this.options,
       passedThreshX: true,
       passedThreshY: true,
@@ -355,7 +312,6 @@ export default class Mirror extends AbstractPlugin {
       options: this.options,
       initialX: this.initialX,
       initialY: this.initialY,
-      scrollOffset: this.scrollOffset,
       passedThreshX: mirrorEvent.passedThreshX,
       passedThreshY: mirrorEvent.passedThreshY,
       lastMovedX: this.lastMovedX,
@@ -516,7 +472,6 @@ function positionMirror({withFrame = false, initial = false} = {}) {
     mirrorOffset,
     initialY,
     initialX,
-    scrollOffset,
     options,
     passedThreshX,
     passedThreshY,
@@ -537,23 +492,23 @@ function positionMirror({withFrame = false, initial = false} = {}) {
         if (mirrorOffset) {
           const x = passedThreshX
             ? Math.round(
-                (sensorEvent.clientX - mirrorOffset.left - scrollOffset.x) /
+                (sensorEvent.clientX - mirrorOffset.left) /
                   (options.thresholdX || 1),
               ) * (options.thresholdX || 1)
             : Math.round(lastMovedX);
           const y = passedThreshY
             ? Math.round(
-                (sensorEvent.clientY - mirrorOffset.top - scrollOffset.y) /
+                (sensorEvent.clientY - mirrorOffset.top) /
                   (options.thresholdY || 1),
               ) * (options.thresholdY || 1)
             : Math.round(lastMovedY);
 
           if ((options.xAxis && options.yAxis) || initial) {
-            mirror.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            moveTo(mirror, x, y);
           } else if (options.xAxis && !options.yAxis) {
-            mirror.style.transform = `translate3d(${x}px, ${initialY}px, 0)`;
+            moveTo(mirror, x, initialY);
           } else if (options.yAxis && !options.xAxis) {
-            mirror.style.transform = `translate3d(${initialX}px, ${y}px, 0)`;
+            moveTo(mirror, initialX, y);
           }
 
           if (initial) {
@@ -598,4 +553,123 @@ function withPromise(callback, {raf = false} = {}) {
  */
 function isNativeDragEvent(sensorEvent) {
   return /^drag/.test(sensorEvent.originalEvent.type);
+}
+
+const frames = new WeakMap();
+
+/**
+ * Moves the mirror to a place in the window. A fixed element is not always placed relative to the window:
+ * a parent with a transform, filter, backdrop-filter, container-type and so on replaces the window, and
+ * CSS zoom changes the length of a pixel.
+ * @param {HTMLElement} mirror - Mirror
+ * @param {Number} x - Distance to the left of the window
+ * @param {Number} y - Distance to the top of the window
+ * @private
+ */
+function moveTo(mirror, x, y) {
+  let frame = frames.get(mirror);
+
+  // Plugins move the mirror into other containers
+  if (!frame || frame.parent !== mirror.parentNode) {
+    frame = measureFrame(mirror);
+    frames.set(mirror, frame);
+  }
+
+  const {holder, scale} = frame;
+  let {left, top} = frame;
+
+  if (holder) {
+    // The parent may have been scrolled meanwhile
+    const rect = holder.getBoundingClientRect();
+    left += rect.left - holder.scrollLeft * scale.x - frame.holderLeft;
+    top += rect.top - holder.scrollTop * scale.y - frame.holderTop;
+  }
+
+  const toLeft = round((x - left) / scale.x);
+  const toTop = round((y - top) / scale.y);
+
+  mirror.style.transform = `translate3d(${toLeft}px, ${toTop}px, 0)`;
+}
+
+function measureFrame(mirror) {
+  const {transform, transition} = mirror.style;
+
+  mirror.style.transition = 'none';
+  mirror.style.transform = 'none';
+
+  const rect = mirror.getBoundingClientRect();
+  const scale = {
+    x: ratio(rect.width, mirror.offsetWidth),
+    y: ratio(rect.height, mirror.offsetHeight),
+  };
+  const holder = findHolder(mirror);
+  const holderRect = holder && holder.getBoundingClientRect();
+
+  mirror.style.transform = transform;
+  mirror.style.transition = transition;
+
+  return {
+    parent: mirror.parentNode,
+    left: rect.left || 0,
+    top: rect.top || 0,
+    scale,
+    holder,
+    holderLeft: holder ? holderRect.left - holder.scrollLeft * scale.x : 0,
+    holderTop: holder ? holderRect.top - holder.scrollTop * scale.y : 0,
+  };
+}
+
+/**
+ * Finds the parent that a fixed element is placed relative to, if it is not the window
+ * @param {HTMLElement} element - Fixed element
+ * @return {HTMLElement|null}
+ * @private
+ */
+function findHolder(element) {
+  let parent = element.parentElement;
+
+  while (parent && parent !== document.documentElement) {
+    if (holdsFixedElements(getComputedStyle(parent))) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+
+  return null;
+}
+
+function holdsFixedElements(style) {
+  const isSet = (name) => {
+    const value = style.getPropertyValue(name);
+    return Boolean(value) && value !== 'none';
+  };
+
+  return (
+    [
+      'transform',
+      'translate',
+      'rotate',
+      'scale',
+      'perspective',
+      'filter',
+      'backdrop-filter',
+      '-webkit-backdrop-filter',
+    ].some(isSet) ||
+    /paint|layout|strict|content/.test(style.getPropertyValue('contain')) ||
+    /size/.test(style.getPropertyValue('container-type')) ||
+    /transform|translate|rotate|scale|perspective|filter/.test(
+      style.getPropertyValue('will-change'),
+    )
+  );
+}
+
+function ratio(shown, own) {
+  const value = shown / own;
+
+  // Without a zoom the two differ only because one of them is rounded
+  return Number.isFinite(value) && Math.abs(value - 1) > 0.02 ? value : 1;
+}
+
+function round(value) {
+  return Math.round(value * 100) / 100;
 }

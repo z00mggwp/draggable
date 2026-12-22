@@ -79,96 +79,79 @@ export default class SortAnimation extends AbstractPlugin {
   }
 
   /**
-   * Sortable sort handler
+   * Remembers where everything is, in all containers
    * @param {SortableSortEvent} sortableEvent
-   * @private
    */
   [onSortableSort]({dragEvent}) {
-    const {sourceContainer} = dragEvent;
-    const elements =
-      this.draggable.getDraggableElementsForContainer(sourceContainer);
-    this.lastElements = Array.from(elements).map((el) => {
-      return {
-        domEl: el,
-        offsetTop: el.offsetTop,
-        offsetLeft: el.offsetLeft,
-      };
-    });
+    this.lastElements = this.draggable
+      .getDraggableElements()
+      .filter((element) => element !== dragEvent.source)
+      .map((element) => ({
+        element,
+        offsetTop: element.offsetTop,
+        offsetLeft: element.offsetLeft,
+      }));
   }
 
   /**
-   * Sortable sorted handler
-   * @param {SortableSortedEvent} sortableEvent
-   * @private
+   * Lets everything that has been moved slide from where it was
    */
-  [onSortableSorted]({oldIndex, newIndex}) {
-    if (oldIndex === newIndex) {
-      return;
-    }
+  [onSortableSorted]() {
+    const {lastElements} = this;
 
-    const effectedElements = [];
-    let start;
-    let end;
-    let num;
-    if (oldIndex > newIndex) {
-      start = newIndex;
-      end = oldIndex - 1;
-      num = 1;
-    } else {
-      start = oldIndex + 1;
-      end = newIndex;
-      num = -1;
-    }
-
-    for (let i = start; i <= end; i++) {
-      const from = this.lastElements[i];
-      const to = this.lastElements[i + num];
-      effectedElements.push({from, to});
-    }
     cancelAnimationFrame(this.lastAnimationFrame);
 
     // Can be done in a separate frame
     this.lastAnimationFrame = requestAnimationFrame(() => {
-      effectedElements.forEach((element) => animate(element, this.options));
+      lastElements.forEach((last) => animate(last, this.options));
     });
   }
 }
 
 /**
- * Animates two elements
- * @param {Object} element
- * @param {Object} element.from
- * @param {Object} element.to
+ * Animates an element from its last place
+ * @param {Object} last
+ * @param {HTMLElement} last.element
+ * @param {Number} last.offsetTop
+ * @param {Number} last.offsetLeft
  * @param {Object} options
  * @param {Number} options.duration
  * @param {String} options.easingFunction
  * @private
  */
-function animate({from, to}, {duration, easingFunction}) {
-  const domEl = from.domEl;
-  const x = from.offsetLeft - to.offsetLeft;
-  const y = from.offsetTop - to.offsetTop;
+function animate({element, offsetTop, offsetLeft}, {duration, easingFunction}) {
+  const x = offsetLeft - element.offsetLeft;
+  const y = offsetTop - element.offsetTop;
 
-  domEl.style.pointerEvents = 'none';
-  domEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  if (!x && !y) {
+    return;
+  }
+
+  element.style.transition = 'none';
+  element.style.pointerEvents = 'none';
+  element.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
   requestAnimationFrame(() => {
-    domEl.addEventListener('transitionend', resetElementOnTransitionEnd);
-    domEl.style.transition = `transform ${duration}ms ${easingFunction}`;
-    domEl.style.transform = '';
+    element.addEventListener('transitionend', resetElement);
+    element.addEventListener('transitioncancel', resetElement);
+    element.style.transition = `transform ${duration}ms ${easingFunction}`;
+    element.style.transform = '';
   });
 }
 
 /**
  * Resets animation style properties after animation has completed
- * @param {Event} event
+ * @param {TransitionEvent} event
  * @private
  */
-function resetElementOnTransitionEnd(event) {
-  event.target.style.transition = '';
-  event.target.style.pointerEvents = '';
-  event.target.removeEventListener(
-    'transitionend',
-    resetElementOnTransitionEnd,
-  );
+function resetElement({target, currentTarget}) {
+  // Something inside of the element has its own transition
+  if (target !== currentTarget) {
+    return;
+  }
+
+  target.style.transition = '';
+  target.style.pointerEvents = '';
+  target.removeEventListener('transitionend', resetElement);
+  target.removeEventListener('transitioncancel', resetElement);
 }

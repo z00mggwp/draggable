@@ -138,6 +138,24 @@ export default class Droppable extends Draggable {
   }
 
   /**
+   * Puts the dragged element back to where it was picked up
+   * @protected
+   */
+  revert() {
+    if (this.lastDropzone) {
+      this.lastDropzone.classList.remove(
+        ...this.getClassNamesFor('droppable:occupied'),
+      );
+      this.initialDropzone.classList.add(
+        ...this.getClassNamesFor('droppable:occupied'),
+      );
+      this.lastDropzone = null;
+    }
+
+    super.revert();
+  }
+
+  /**
    * Drag start handler
    * @private
    * @param {DragStartEvent} event - Drag start event

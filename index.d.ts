@@ -139,9 +139,15 @@ declare module '@shopify/draggable' {
     readonly pressure: number;
   }
 
-  export class DragStopEvent extends DragEvent {}
+  export class DragStopEvent extends DragEvent {
+    readonly overContainer: HTMLElement | null;
+    readonly over: HTMLElement | null;
+  }
 
-  export class DragStoppedEvent extends DragEvent {}
+  export class DragStoppedEvent extends DragEvent {
+    readonly overContainer: HTMLElement | null;
+    readonly over: HTMLElement | null;
+  }
 
   /**
    * DraggableEvent
@@ -156,6 +162,7 @@ declare module '@shopify/draggable' {
     | 'drag:out'
     | 'drag:out:container'
     | 'drag:stop'
+    | 'drag:stopped'
     | 'drag:pressure'
     | MirrorEventNames;
 
@@ -189,8 +196,14 @@ declare module '@shopify/draggable' {
       | ((currentElement: HTMLElement) => HTMLElement);
     delay?: number | DelayOptions;
     plugins?: (typeof AbstractPlugin)[];
-    sensors?: Sensor[];
-    classes?: {[key in DraggableClassNames]: string | string[]};
+    sensors?: (typeof Sensor)[];
+    exclude?: {
+      plugins?: (typeof AbstractPlugin)[];
+      sensors?: (typeof Sensor)[];
+    };
+    ignore?: string | NodeList | HTMLElement[] | HTMLElement;
+    placedTimeout?: number;
+    classes?: {[key in DraggableClassNames]?: string | string[]};
     announcements?: AnnouncementOptions;
     collidables?: Collidables;
     mirror?: MirrorOptions;
@@ -207,7 +220,13 @@ declare module '@shopify/draggable' {
       Scrollable: typeof Scrollable;
     };
 
-    constructor(containers: DraggableContainer, options?: DraggableOptions);
+    static Sensors: {
+      MouseSensor: typeof MouseSensor;
+      TouchSensor: typeof TouchSensor;
+      KeyboardSensor: typeof KeyboardSensor;
+    };
+
+    constructor(containers?: DraggableContainer, options?: DraggableOptions);
     destroy(): void;
     on<T extends TEventListType>(
       eventName: T,
@@ -229,6 +248,8 @@ declare module '@shopify/draggable' {
     getClassNameFor(name: DraggableClassNames): string;
     getClassNamesFor(name: DraggableClassNames): string[];
     isDragging(): boolean;
+    cancel(options?: {revert?: boolean}): void;
+    getDraggableElements(): HTMLElement[];
     getDraggableElementsForContainer(container: HTMLElement): HTMLElement[];
   }
 
@@ -379,6 +400,8 @@ declare module '@shopify/draggable' {
   export class MouseSensor extends Sensor {}
 
   export class TouchSensor extends Sensor {}
+
+  export class KeyboardSensor extends Sensor {}
 
   /**
    * Droppable

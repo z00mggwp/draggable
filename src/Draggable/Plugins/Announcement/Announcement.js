@@ -173,6 +173,10 @@ function createRegion() {
 }
 
 // Append live region element as early as possible
-document.addEventListener('DOMContentLoaded', () => {
+if (document.body) {
   document.body.appendChild(liveRegion);
-});
+} else {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.appendChild(liveRegion);
+  });
+}

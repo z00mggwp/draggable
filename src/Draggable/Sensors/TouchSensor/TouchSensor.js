@@ -1,8 +1,4 @@
-import {
-  closest,
-  distance as euclideanDistance,
-  touchCoords,
-} from 'shared/utils';
+import {closest, distance as euclideanDistance} from 'shared/utils';
 
 import Sensor from '../Sensor';
 import {
@@ -75,6 +71,13 @@ export default class TouchSensor extends Sensor {
     this.touchMoved = false;
 
     /**
+     * Finger that drags
+     * @property touch
+     * @type {Object|null}
+     */
+    this.touch = null;
+
+    /**
      * Save pageX coordinates for delay drag
      * @property {Numbre} pageX
      * @private
@@ -115,9 +118,16 @@ export default class TouchSensor extends Sensor {
    * @param {Event} event - Touch start event
    */
   [onTouchStart](event) {
+    // Another finger does not take over
+    if (this.touch && !this.isLifted(event)) {
+      return;
+    }
+
+    this.touch = null;
+
     const container = closest(event.target, this.containers);
 
-    if (!container) {
+    if (!container || this.isIgnored(event.target)) {
       return;
     }
 
@@ -137,7 +147,12 @@ export default class TouchSensor extends Sensor {
 
     const {distance = 0} = this.options;
     const {delay} = this;
-    const {pageX, pageY} = touchCoords(event);
+    const touch = firstOf(event.changedTouches) || firstOf(event.touches);
+
+    // Some browsers reuse the touch object, so what is needed is copied
+    this.touch = copyTouch(touch);
+
+    const {pageX, pageY} = this.touch;
 
     Object.assign(this, {pageX, pageY});
     this.onTouchStartAt = Date.now();
@@ -148,6 +163,8 @@ export default class TouchSensor extends Sensor {
     document.addEventListener('touchend', this[onTouchEnd]);
     document.addEventListener('touchcancel', this[onTouchEnd]);
     document.addEventListener('touchmove', this[onDistanceChange]);
+    // Links and images would be dragged by the browser as well
+    document.addEventListener('dragstart', preventNativeDragStart);
     container.addEventListener('contextmenu', onContextMenu);
 
     if (distance) {
@@ -156,7 +173,7 @@ export default class TouchSensor extends Sensor {
 
     this.tapTimeout = window.setTimeout(() => {
       this[onDistanceChange]({
-        touches: [{pageX: this.pageX, pageY: this.pageY}],
+        touches: [{...this.touch, pageX: this.pageX, pageY: this.pageY}],
       });
     }, delay.touch);
   }
@@ -168,12 +185,12 @@ export default class TouchSensor extends Sensor {
   [startDrag]() {
     const startEvent = this.startEvent;
     const container = this.currentContainer;
-    const touch = touchCoords(startEvent);
+    const touch = this.touch;
     const originalSource = this.originalSource;
 
     const dragStartEvent = new DragStartSensorEvent({
-      clientX: touch.pageX,
-      clientY: touch.pageY,
+      clientX: touch.clientX,
+      clientY: touch.clientY,
       target: startEvent.target,
       container,
       originalSource,
@@ -197,9 +214,13 @@ export default class TouchSensor extends Sensor {
    */
   [onDistanceChange](event) {
     const {distance} = this.options;
-    const {startEvent, delay} = this;
-    const start = touchCoords(startEvent);
-    const current = touchCoords(event);
+    const {delay, touch: start} = this;
+    const current = this.findTouch(event);
+
+    if (!current) {
+      return;
+    }
+
     const timeElapsed = Date.now() - this.onTouchStartAt;
     const distanceTravelled = euclideanDistance(
       start.pageX,
@@ -208,7 +229,7 @@ export default class TouchSensor extends Sensor {
       current.pageY,
     );
 
-    Object.assign(this, current);
+    Object.assign(this, {pageX: current.pageX, pageY: current.pageY});
 
     clearTimeout(this.tapTimeout);
 
@@ -230,15 +251,19 @@ export default class TouchSensor extends Sensor {
     if (!this.dragging) {
       return;
     }
-    const {pageX, pageY} = touchCoords(event);
-    const target = document.elementFromPoint(
-      pageX - window.scrollX,
-      pageY - window.scrollY,
-    );
+
+    const touch = this.findTouch(event);
+
+    if (!touch) {
+      return;
+    }
+
+    const {clientX, clientY} = touch;
+    const target = document.elementFromPoint(clientX, clientY);
 
     const dragMoveEvent = new DragMoveSensorEvent({
-      clientX: pageX,
-      clientY: pageY,
+      clientX,
+      clientY,
       target,
       container: this.currentContainer,
       originalEvent: event,
@@ -253,34 +278,39 @@ export default class TouchSensor extends Sensor {
    * @param {Event} event - Touch end event
    */
   [onTouchEnd](event) {
+    if (!this.isLifted(event)) {
+      return;
+    }
+
     clearTimeout(this.tapTimeout);
     preventScrolling = false;
 
     document.removeEventListener('touchend', this[onTouchEnd]);
     document.removeEventListener('touchcancel', this[onTouchEnd]);
     document.removeEventListener('touchmove', this[onDistanceChange]);
+    document.removeEventListener('dragstart', preventNativeDragStart);
 
     if (this.currentContainer) {
       this.currentContainer.removeEventListener('contextmenu', onContextMenu);
     }
 
     if (!this.dragging) {
+      this.touch = null;
       return;
     }
 
     document.removeEventListener('touchmove', this[onTouchMove]);
 
-    const {pageX, pageY} = touchCoords(event);
-    const target = document.elementFromPoint(
-      pageX - window.scrollX,
-      pageY - window.scrollY,
-    );
+    const {clientX, clientY} = this.findTouch(event) || this.touch;
+    const target = document.elementFromPoint(clientX, clientY);
 
-    event.preventDefault();
+    if (event.cancelable) {
+      event.preventDefault();
+    }
 
     const dragStopEvent = new DragStopSensorEvent({
-      clientX: pageX,
-      clientY: pageY,
+      clientX,
+      clientY,
       target,
       container: this.currentContainer,
       originalEvent: event,
@@ -291,7 +321,48 @@ export default class TouchSensor extends Sensor {
     this.currentContainer = null;
     this.dragging = false;
     this.startEvent = null;
+    this.touch = null;
   }
+
+  /**
+   * Finds the finger that drags
+   * @param {TouchEvent} event - Touch event
+   * @return {Touch|undefined}
+   */
+  findTouch(event) {
+    return [...(event.touches || []), ...(event.changedTouches || [])].find(
+      ({identifier}) => identifier === this.touch.identifier,
+    );
+  }
+
+  /**
+   * Whether the finger that drags is no longer on the screen
+   * @param {TouchEvent} event - Touch event
+   * @return {Boolean}
+   */
+  isLifted(event) {
+    const {identifier} = this.touch;
+
+    // Synthetic events may not tell fingers apart
+    return (
+      identifier === undefined ||
+      ![...(event.touches || [])].some(
+        (touch) => touch.identifier === identifier,
+      )
+    );
+  }
+}
+
+function firstOf(touches) {
+  return touches && touches[0];
+}
+
+function copyTouch({identifier, clientX, clientY, pageX, pageY}) {
+  return {identifier, clientX, clientY, pageX, pageY};
+}
+
+function preventNativeDragStart(event) {
+  event.preventDefault();
 }
 
 function onContextMenu(event) {

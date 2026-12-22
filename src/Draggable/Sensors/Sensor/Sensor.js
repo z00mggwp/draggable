@@ -1,3 +1,5 @@
+import {closest} from 'shared/utils';
+
 const defaultDelay = {
   mouse: 0,
   drag: 0,
@@ -101,6 +103,19 @@ export default class Sensor {
     this.containers = this.containers.filter(
       (container) => !containers.includes(container),
     );
+  }
+
+  /**
+   * Whether dragging must not start here, because of the option `ignore`
+   * @param {HTMLElement} target - Element that was pressed
+   * @return {Boolean}
+   */
+  isIgnored(target) {
+    const {ignore, draggable} = this.options;
+    const ignored = ignore ? closest(target, ignore) : null;
+
+    // A draggable element inside of something to ignore can be dragged
+    return Boolean(ignored) && Boolean(closest(ignored, draggable));
   }
 
   /**

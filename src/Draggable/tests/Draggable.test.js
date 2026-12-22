@@ -155,11 +155,15 @@ describe('Draggable', () => {
         native: false,
       });
 
-      expect(newInstance.sensors).toHaveLength(2);
+      expect(newInstance.sensors).toHaveLength(3);
 
       expect(newInstance.sensors[0]).toBeInstanceOf(MouseSensor);
 
       expect(newInstance.sensors[1]).toBeInstanceOf(TouchSensor);
+
+      expect(newInstance.sensors[2]).toBeInstanceOf(
+        Draggable.Sensors.KeyboardSensor,
+      );
     });
 
     it('should remove default sensors from the list of exclude sensors', () => {
@@ -169,7 +173,7 @@ describe('Draggable', () => {
         },
       });
 
-      expect(newInstance.sensors).toHaveLength(1);
+      expect(newInstance.sensors).toHaveLength(2);
 
       newInstance.sensors.forEach((sensor) => {
         expect(sensor).not.toBeInstanceOf(TouchSensor);

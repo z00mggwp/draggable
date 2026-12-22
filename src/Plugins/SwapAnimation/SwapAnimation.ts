@@ -94,6 +94,11 @@ export default class SwapAnimation extends AbstractPlugin {
       cancelAnimationFrame(this.lastAnimationFrame);
     }
 
+    // There is nothing to swap with in an empty container
+    if (!source || !over) {
+      return;
+    }
+
     // Can be done in a separate frame
     this.lastAnimationFrame = requestAnimationFrame(() => {
       if (oldIndex >= newIndex) {

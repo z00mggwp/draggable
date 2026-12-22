@@ -82,9 +82,22 @@ export default class Swappable extends Draggable {
   destroy() {
     super.destroy();
 
-    this.off('drag:start', this._onDragStart)
-      .off('drag:over', this._onDragOver)
-      .off('drag:stop', this._onDragStop);
+    this.off('drag:start', this[onDragStart])
+      .off('drag:over', this[onDragOver])
+      .off('drag:stop', this[onDragStop]);
+  }
+
+  /**
+   * Puts both elements back to where they were
+   * @protected
+   */
+  revert() {
+    if (this.lastOver) {
+      swap(this.lastOver, this.source);
+      this.lastOver = null;
+    }
+
+    super.revert();
   }
 
   /**
