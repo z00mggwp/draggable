@@ -207,6 +207,7 @@ test('the demo works with keys, and does not overflow', async (t) => {
   await page.setViewportSize({width: 375, height: 812});
   await frames(page);
   await page.screenshot({path: `${root}pictures/${name}-phone.png`});
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // The songs may still be on their way to their places
+  await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, null, {timeout: 3000});
   assert.deepEqual(errors, []);
 });
