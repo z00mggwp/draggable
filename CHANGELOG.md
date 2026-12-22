@@ -10,7 +10,7 @@ The first version of this fork.
 - Option `ignore` for elements that dragging must not start from, such as inputs.
 - `cancel({revert: true})` puts the element back to where it was.
 - `over` and `overContainer` in `drag:stop` and `drag:stopped`.
-- Types for `exclude`, `placedTimeout`, `cancel`, `Draggable.Sensors` and `drag:stopped`.
+- Types for `Sensors`, `exclude`, `placedTimeout`, `cancel` and `drag:stopped`. The type of `sortable:sort` names what the event really has: `currentIndex`, `over` and `overContainer`.
 
 ### Fixed
 

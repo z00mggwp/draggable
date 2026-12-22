@@ -266,8 +266,12 @@ declare module '@shopify/draggable' {
    * Announcement Plugin
    */
   export interface AnnouncementOptions {
-    expire: number;
-    [key: string]: string | (() => string) | number;
+    expire?: number;
+    [eventName: string]:
+      | string
+      | ((event: any) => string)
+      | number
+      | undefined;
   }
 
   class Announcement extends AbstractPlugin {
@@ -389,9 +393,14 @@ declare module '@shopify/draggable' {
     trigger(element: HTMLElement, sensorEvent: SensorEvent): SensorEvent;
   }
 
-  export interface Sensors {
+  export const Sensors: {
+    Sensor: typeof Sensor;
+    MouseSensor: typeof MouseSensor;
+    TouchSensor: typeof TouchSensor;
+    KeyboardSensor: typeof KeyboardSensor;
     DragSensor: typeof DragSensor;
-  }
+    ForceTouchSensor: typeof ForceTouchSensor;
+  };
 
   export class DragSensor extends Sensor {}
 
@@ -439,16 +448,16 @@ declare module '@shopify/draggable' {
     | 'droppable:occupied';
 
   export interface DroppableOptions extends DraggableOptions {
-    dropzone:
+    dropzone?:
       | string
       | NodeList
       | HTMLElement[]
       | (() => NodeList | HTMLElement[]);
-    classes?: {[key in DroppableClassNames]: string};
+    classes?: {[key in DroppableClassNames]?: string | string[]};
   }
 
   export class Droppable<T = DroppableEventNames> extends Draggable<T> {
-    constructor(containers: DraggableContainer, options: DroppableOptions);
+    constructor(containers: DraggableContainer, options?: DroppableOptions);
     getClassNameFor(name: DroppableClassNames): string;
   }
 
@@ -472,10 +481,9 @@ declare module '@shopify/draggable' {
   }
 
   export class SortableSortEvent extends SortableEvent {
-    readonly oldIndex: number;
-    readonly newIndex: number;
-    readonly oldContainer: HTMLElement;
-    readonly newContainer: HTMLElement;
+    readonly currentIndex: number;
+    readonly over: HTMLElement;
+    readonly overContainer: HTMLElement;
   }
 
   export class SortableSortedEvent extends SortableEvent {
@@ -575,9 +583,9 @@ declare module '@shopify/draggable' {
    * SwapAnimation Plugin
    */
   export interface SwapAnimationOptions {
-    duration: number;
-    easingFunction: string;
-    horizontal: boolean;
+    duration?: number;
+    easingFunction?: string;
+    horizontal?: boolean;
   }
 
   class SwapAnimation extends AbstractPlugin {
