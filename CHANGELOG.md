@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.3.0
+
+The first version of this fork.
+
+### Added
+
+- `KeyboardSensor`, on by default: space or enter picks up, the arrow keys move, space, enter or tab drops, escape puts back. Leave it out with `exclude: {sensors: [Draggable.Sensors.KeyboardSensor]}`.
+- Option `ignore` for elements that dragging must not start from, such as inputs.
+- `cancel({revert: true})` puts the element back to where it was.
+- `over` and `overContainer` in `drag:stop` and `drag:stopped`.
+- Types for `exclude`, `placedTimeout`, `cancel`, `Draggable.Sensors` and `drag:stopped`.
+
+### Fixed
+
+- The mirror was in the wrong place inside of parents with `zoom`, `transform`, `filter`, `backdrop-filter` or `container-type`.
+- A second finger, or another sensor, started a second drag and left a copy behind.
+- Browsers dragged links and images themselves while a finger dragged them.
+- A link was followed after it was dragged.
+- `SortAnimation` and `SwapAnimation` failed when an element changed its container. `SortAnimation` now animates both containers.
+- An element stayed without pointer events when its animation was interrupted.
+- `destroy()` while dragging left the copy in the page and the original hidden.
+- `sensorEvent` was missing in `drag:stop` and `drag:stopped`.
+- `Swappable` kept its listeners after `destroy()`.
+- Announcements were lost when the library was loaded after the page.
+- `ResizeMirror` kept the mirror after dragging.
+
+### Changed
+
+- `clientX` and `clientY` of touch events are relative to the window. They were relative to the page, which only made a difference when the page was scrolled. Code that subtracts `window.scrollY` itself has to stop doing so.
+
 ## 1.2.1
 
 ### Patch Changes

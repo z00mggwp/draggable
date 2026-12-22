@@ -14,14 +14,14 @@ appreciated and encouraged.
 
 ## Code of Conduct
 
-This project and everyone participating in it is governed by the [Code of Conduct document](https://github.com/Shopify/draggable/blob/main/CODE_OF_CONDUCT.md).
-By participating, you are expected to uphold this code. Please report unacceptable behaviour to max.hoffmann@shopify.com or curtis.dulmage@shopify.com.
+This project and everyone participating in it is governed by the [Code of Conduct document](https://github.com/z00mggwp/draggable/blob/main/CODE_OF_CONDUCT.md).
+By participating, you are expected to uphold this code. Please report unacceptable behaviour with an issue, or to GitHub itself.
 
 ## How to contribute
 
 ### Creating issues
 
-Before submitting issues, please have a quick look if there is an existing open issue here: [Issues](https://github.com/Shopify/draggable/issues). If no related issue can be found,
+Before submitting issues, please have a quick look if there is an existing open issue here: [Issues](https://github.com/z00mggwp/draggable/issues). If no related issue can be found,
 please open a new issue with labels: `bug`, `documentation`, `feature-request` or `question`.
 
 ### Opening pull requests
@@ -99,3 +99,13 @@ $ npm run test
 ```
 
 We are still working on setting up interactive example pages.
+
+## Tests in browsers
+
+```bash
+yarn build
+cd e2e && npm install && npx playwright install
+BROWSER=firefox npm test
+```
+
+Every repair needs a test that fails without it.

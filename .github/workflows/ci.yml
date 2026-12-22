@@ -2,45 +2,118 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    tags: ['v*']
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [lint, type-check, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+      - run: yarn --frozen-lockfile --ignore-scripts
+      - run: yarn ${{ matrix.run }}
+
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout branch
-        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 2
-
-      - uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
+          node-version: 20
+          cache: yarn
+      - run: yarn --frozen-lockfile --ignore-scripts
+      - run: yarn build
+      - name: Pack
+        run: |
+          mkdir out
+          npm pack --pack-destination out
+          mv out/*.tgz out/draggable.tgz
+          cp build/umd/index.min.js out/draggable.min.js
+      - name: The package can be installed and imported
+        run: |
+          mkdir /tmp/user && cd /tmp/user && npm init -y > /dev/null
+          npm install "$GITHUB_WORKSPACE/out/draggable.tgz" typescript@5
+          ls node_modules/@shopify/draggable/build
+          cat > user.ts <<'T'
+          import {Sortable, Sensors, Plugins} from '@shopify/draggable';
+          const sortable = new Sortable(document.querySelectorAll('ul'), {
+            ignore: 'input',
+            exclude: {sensors: [Sensors.KeyboardSensor]},
+            plugins: [Plugins.SortAnimation],
+          });
+          sortable.on('drag:stopped', (event) => console.log(event.over));
+          sortable.cancel({revert: true});
+          T
+          npx tsc --noEmit --strict --skipLibCheck --moduleResolution node --target es2020 --lib es2020,dom user.ts
+      - uses: actions/upload-artifact@v4
         with:
-          node-version: '20.17.0'
+          name: package
+          path: out
 
-      - name: Install dependencies
-        run: yarn --frozen-lockfile
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: out
+      - working-directory: e2e
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps ${{ matrix.browser }}
+      - working-directory: e2e
+        run: npm test
+        env:
+          LIBRARY: ${{ github.workspace }}/out/draggable.min.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: pictures
+      - name: For comparison, the last version by Shopify
+        if: always()
+        continue-on-error: true
+        working-directory: e2e
+        run: |
+          npm pack @shopify/draggable@1.2.1 && tar xf shopify-draggable-1.2.1.tgz
+          LIBRARY=package/build/umd/index.min.js npm test | grep -E "^(not ok|ok|# (pass|fail))|off by|✔|✖" || true
 
-      - name: Lint
-        run: yarn lint
-
-      - name: Library typecheck
-        run: yarn type-check
-
-      - name: Build
-        run: yarn build
-
-      - name: Build Development
-        run: yarn build:development
-
-      - name: Test
-        run: yarn test
-
-      - name: Install dependencies
-        working-directory: examples/
-        run: yarn --frozen-lockfile
-
-      - name: Build examples
-        working-directory: examples/
-        run: yarn build
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [checks, build, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && sha256sum * > SHA256SUMS
+          awk '/^## /{n++} n==1 && !/^## /' ../CHANGELOG.md > ../notes.md
+          gh release create "$GITHUB_REF_NAME" * --title "$GITHUB_REF_NAME" --notes-file ../notes.md

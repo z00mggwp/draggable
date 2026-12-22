@@ -1,0 +1,147 @@
+:root {
+  --tape: #c8452c;
+  --paper: #f6efdf;
+  --ink: #1d2440;
+  --rule: #b9c3d6;
+  --stripe: #23407f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: clamp(20px, 5vw, 56px);
+  background: var(--tape);
+  color: #fff;
+  font: 18px/1.5 "Avenir Next", "Segoe UI", "Noto Sans", sans-serif;
+}
+
+header, main, footer { max-width: 1040px; margin-inline: auto; }
+
+h1 {
+  margin: 0 0 12px;
+  font-size: clamp(40px, 7vw, 76px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+header p { max-width: 62ch; margin: 0; }
+
+kbd {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 0.82em/1.6 ui-monospace, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 28px;
+  margin-block: 36px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 20px;
+  border-bottom: 8px solid var(--stripe);
+  font-size: 22px;
+}
+
+h2 span { font-size: 52px; font-weight: 800; line-height: 1; }
+h2 output { font-variant-numeric: tabular-nums; }
+
+.songs {
+  flex: 1;
+  min-height: 312px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: song;
+}
+
+.songs li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.songs li::before {
+  width: 1.4em;
+  color: #57607a;
+  font-variant-numeric: tabular-nums;
+}
+
+.songs li:not(.draggable--original):not(.draggable-mirror) { counter-increment: song; }
+.songs li:not(.draggable-mirror)::before { content: counter(song); }
+.songs li.draggable-mirror::before { content: "♪"; }
+.songs li::after { content: attr(data-length); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.songs li:hover { background: #fffaf0; }
+
+.songs li:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 4px solid var(--stripe);
+  outline-offset: -4px;
+}
+
+.songs .draggable-source--is-dragging:not(.draggable-mirror) {
+  background: var(--stripe);
+  color: #fff;
+}
+
+.songs .draggable-source--is-dragging:not(.draggable-mirror)::before { color: #fff; }
+
+.songs .draggable-mirror {
+  z-index: 2;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgb(29 36 64 / 0.35);
+  cursor: grabbing;
+}
+
+/* The song is moved by keys, there is no pointer to follow */
+.by-keyboard .draggable-mirror { display: none !important; }
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 32px;
+}
+
+.heard { margin: 0; }
+.heard b { display: block; font-size: 16px; }
+.heard span { font-size: 22px; }
+footer a { color: #fff; text-underline-offset: 4px; }
+footer a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+@media (max-width: 480px) {
+  body { font-size: 17px; }
+  .songs { min-height: 104px; }
+}

@@ -24,3 +24,9 @@ build/
 
 # 'cause we are all yarny and stuff
 package-lock.json
+
+# Tests in browsers
+pictures/
+out/
+e2e/package-lock.json
+demo/draggable.min.js

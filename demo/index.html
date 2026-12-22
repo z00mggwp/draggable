@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draggable, now with a keyboard</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header>
+  <h1>Sort the tape</h1>
+  <p>Drag a song with the mouse or a finger. Or press <kbd>Tab</kbd> to reach one, <kbd>Space</kbd> to pick it up, the arrow keys to move it, and <kbd>Space</kbd> to drop it. <kbd>Esc</kbd> puts it back.</p>
+</header>
+<main>
+  <section class="card" aria-labelledby="side-a">
+    <h2 id="side-a"><span>A</span> <output>0:00</output></h2>
+    <ol class="songs">
+      <li data-seconds="214">Last Bus Home</li>
+      <li data-seconds="187">Paper Lanterns</li>
+      <li data-seconds="243">Salt on the Window</li>
+      <li data-seconds="201">Two Left Shoes</li>
+      <li data-seconds="265">Harbour Lights Out</li>
+    </ol>
+  </section>
+  <section class="card" aria-labelledby="side-b">
+    <h2 id="side-b"><span>B</span> <output>0:00</output></h2>
+    <ol class="songs">
+      <li data-seconds="176">Kitchen Radio</li>
+      <li data-seconds="229">Slow Elevator</li>
+      <li data-seconds="198">Borrowed Umbrella</li>
+    </ol>
+  </section>
+</main>
+<footer>
+  <p class="heard"><b>What a screen reader says</b> <span id="heard">Nothing yet. Pick up a song.</span></p>
+  <a href="https://github.com/z00mggwp/draggable">Code and downloads</a>
+</footer>
+<script src="draggable.min.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

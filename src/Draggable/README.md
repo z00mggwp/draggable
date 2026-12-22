@@ -88,9 +88,9 @@ Returns true or false, depending on this draggables dragging state.
 **`draggable.getDraggableElementsForContainer(container: HTMLElement): HTMLElement[]`**  
 Returns draggable elements for given container, excluding potential mirror or original so
 urce.
-**`draggable.cancel(): void`**  
-Cancel current dragging state immediately
-_NOTE_: Can't revert elements that were changed to the beginning state (e.g sorted elements)
+**`draggable.cancel(options: {revert: Boolean}): void`**  
+Stops dragging immediately. The element stays where it is, unless `revert` is `true`: then it is put
+back to where it was picked up.
 
 ### Options
 
@@ -101,6 +101,9 @@ look for an element with `.draggable-source` class. Default: `.draggable-source`
 **`handle {String}`**  
 Specify a css selector for a handle element if you don't want to allow drag action
 on the entire element. Default: `null`
+
+**`ignore {String|HTMLElement|HTMLElement[]|NodeList}`**  
+Dragging does not start from these elements, e.g. `'input, button'`. Default: `null`
 
 **`delay {Number|Object}`**  
 If you want to delay a drag start you can specify delay in milliseconds. This can be useful
@@ -126,7 +129,7 @@ plugins controls the mirror movement. Default: `[]`
 
 **`sensors {Sensor[]}`**  
 Sensors dictate how drag operations get triggered, by listening to native browser events.
-By default draggable includes the `MouseSensor` & `TouchSensor`. Default: `[]`
+By default draggable includes the `MouseSensor`, `TouchSensor` & `KeyboardSensor`. Default: `[]`
 
 **`classes {{String: String|String[]}}`**  
 Draggable adds classes to elements to indicate state. These classes can be used to add styling

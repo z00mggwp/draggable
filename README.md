@@ -1,101 +1,50 @@
-[![npm version](https://img.shields.io/npm/v/@shopify/draggable.svg?label=@shopify/draggable)](https://www.npmjs.com/package/@shopify/draggable) [![CI](https://github.com/shopify/draggable/workflows/CI/badge.svg)](https://github.com/Shopify/draggable/actions?query=branch%3Amain) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Shopify/draggable/blob/main/CONTRIBUTING.md) ![Bundle size](https://img.shields.io/badge/Bundle%20size-16.2kB-red.svg)
+# Draggable
 
-<a href="https://shopify.github.io/draggable" title="Visit Draggable website">
-  <img src="https://user-images.githubusercontent.com/643944/35602291-99e2c56e-0605-11e8-847f-95f1f6be1610.jpg" alt="">
-</a>
+Drag and drop, sorting and swapping for the mouse, touch **and the keyboard**.
 
-# Development
+[![CI](https://github.com/z00mggwp/draggable/actions/workflows/ci.yml/badge.svg)](https://github.com/z00mggwp/draggable/actions/workflows/ci.yml)
 
-**Draggable is no longer maintained by its original authors.** Maintenance of this repo has been passed on to new collaborators and is no longer worked on by anyone at Shopify.
+![Two sides of a mixtape. A song is being moved with the keyboard, and the page shows what a screen reader says.](demo/keyboard.png)
 
-**We are still looking for more maintainers!** If anyone is interested in answering / triaging issues, reviewing / rejecting / approving PRs, and authoring code for bug fixes / new features — please send an email to `max.hoffmann (at) shopify (dot) com`. You may be asked a few questions before obtaining collaboration permission, but if everything checks out, we will happily add you as a collaborator.
+This is a maintained fork of [Shopify/draggable](https://github.com/Shopify/draggable), which was archived in December 2025. It is not connected to Shopify. The API is the same, so your code stays as it is.
 
----
+## What is different from 1.2.1
 
-Get complete control over drag and drop behaviour with Draggable! Draggable abstracts
-native browser events into a comprehensive API to create a custom drag and drop experience.
-`Draggable` comes with additional modules: `Sortable`, `Droppable`, `Swappable`. Draggable
-itself does not perform any sorting behaviour while dragging, but does the heavy lifting, e.g.
-creates mirror, emits events, manages sensor events, makes elements draggable.
+- **Keyboard.** <kbd>Tab</kbd> to an element, <kbd>Space</kbd> or <kbd>Enter</kbd> picks it up, the arrow keys move it, <kbd>Space</kbd>, <kbd>Enter</kbd> or <kbd>Tab</kbd> drops it, <kbd>Esc</kbd> puts it back. It works in `Sortable`, `Swappable`, `Droppable` and plain `Draggable`, without an option to set. It needs something to focus, which the `Focusable` plugin takes care of.
+- **The mirror stays under the pointer** when a parent has a CSS `zoom`, `transform`, `filter`, `backdrop-filter` or `container-type`.
+- **Touch** ignores a second finger, does not leave a second copy behind, and reports positions relative to the window like the mouse does.
+- **Links** are not followed after they were dragged.
+- `ignore: 'input, button'` names elements that dragging must not start from.
+- `cancel({revert: true})` puts the element back, and `destroy()` does so by itself.
+- `drag:stop` and `drag:stopped` tell what the element was `over`.
+- `SortAnimation` and `SwapAnimation` no longer fail when an element changes its container.
+- Screen readers hear announcements even when the library is loaded late.
 
-The additional modules are built on top of `Draggable` and therefore provide a similar API
-interface, for more information read the documentation below.
-
-**Features**
-
-- Works with native drag, mouse, touch and force touch events
-- Can extend dragging behaviour by hooking into draggables event life cycle
-- Can extend drag detection by adding sensors to draggable
-- The library is targeted ES6 first
-
-## Table of Contents
-
-- [Install](#install)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [Roadmap](#roadmap)
-- [Copyright](#copyright)
+The full list is in the [changelog](CHANGELOG.md).
 
 ## Install
 
-You can install the library via npm.
+There is no npm package of this fork yet. Install the file from the [latest release](https://github.com/z00mggwp/draggable/releases/latest). It takes the place of the original package, so `import ... from '@shopify/draggable'` keeps working:
 
 ```bash
-npm install @shopify/draggable --save
+npm install https://github.com/z00mggwp/draggable/releases/download/v1.3.0/draggable.tgz
 ```
 
-or via yarn:
-
-```bash
-yarn add @shopify/draggable
-```
-
-or via CDN
+Without a bundler, download `draggable.min.js` from the same release:
 
 ```html
-<!-- Entire bundle -->
-<script type="module">
-  import {
-    Draggable,
-    Sortable,
-    Droppable,
-    Swappable,
-  } from 'https://cdn.jsdelivr.net/npm/@shopify/draggable/build/esm/index.mjs';
-</script>
-<!-- Draggable only -->
-<script type="module">
-  import Draggable from 'https://cdn.jsdelivr.net/npm/@shopify/draggable/build/esm/Draggable/Draggable.mjs';
-</script>
-<!-- Sortable only -->
-<script type="module">
-  import Sortable from 'https://cdn.jsdelivr.net/npm/@shopify/draggable/build/esm/Sortable/Sortable.mjs';
-</script>
-<!-- Droppable only -->
-<script type="module">
-  import Droppable from 'https://cdn.jsdelivr.net/npm/@shopify/draggable/build/esm/Droppable/Droppable.mjs';
-</script>
-<!-- Swappable only -->
-<script type="module">
-  import Swappable from 'https://cdn.jsdelivr.net/npm/@shopify/draggable/build/esm/Swappable/Swappable.mjs';
-</script>
-<!-- Plugins only -->
-<script type="module">
-  import * as Plugins from 'https://cdn.jsdelivr.net/npm/@shopify/draggable/build/esm/Plugins/index.mjs';
-</script>
-<!-- UMD browser -->
-<script src="https://cdn.jsdelivr.net/npm/@shopify/draggable/build/umd/index.min.js"></script>
+<ul>
+  <li>One</li>
+  <li>Two</li>
+</ul>
+
+<script src="draggable.min.js"></script>
 <script>
-  console.log(window.Draggable);
+  new Draggable.Sortable(document.querySelectorAll('ul'), {draggable: 'li'});
 </script>
 ```
 
-## Browser Compatibility
-
-Check the "browserlist" property in [package.json](https://github.com/Shopify/draggable/blob/main/package.json#L88) for more info
-
-| ![Chrome](https://raw.github.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png) | ![Firefox](https://raw.github.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png) | ![Opera](https://raw.github.com/alrra/browser-logos/master/src/opera/opera_48x48.png) | ![Safari](https://raw.github.com/alrra/browser-logos/master/src/safari/safari_48x48.png) | ![Edge](https://raw.github.com/alrra/browser-logos/master/src/edge/edge_48x48.png) |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Last 3 versions ✔                                                                       | Last 3 versions ✔                                                                          | Last 3 versions ✔                                                                    | Last 3 versions ✔                                                                       | Last 3 versions ✔                                                                 |
+Every change is tested in Chromium, Firefox and WebKit, the engine of Safari. Touch is tested in Chromium only.
 
 ## Documentation
 
@@ -113,6 +62,7 @@ You can find the documentation for each module within their respective directori
   - [Sensors](src/Draggable/Sensors)
     - [DragSensor](src/Draggable/Sensors/DragSensor)
     - [ForceTouchSensor](src/Draggable/Sensors/ForceTouchSensor)
+    - [KeyboardSensor](src/Draggable/Sensors/KeyboardSensor)
     - [MouseSensor](src/Draggable/Sensors/MouseSensor)
     - [Sensor](src/Draggable/Sensors/Sensor)
     - [SensorEvent](src/Draggable/Sensors/SensorEvent)
@@ -132,32 +82,12 @@ You can find the documentation for each module within their respective directori
 
 ### TypeScript
 
-Draggable includes [TypeScript](http://typescriptlang.org) definitions.
-
-[Documentation](doc/typescript.md)
-
-## Running examples
-
-To run the `examples` project locally, simply run the following from the `draggable` root:
-
-```bash
-yarn && yarn start
-```
-
-This will start a server that hosts the contents of `examples/`. It also watches for file
-changes from both `src/` and `examples/src` and reloads the browser.
+Draggable includes TypeScript definitions. [Documentation](doc/typescript.md)
 
 ## Contributing
 
-Contributions are more than welcome, the code base is still new and needs more love.
-
-For more information, please checkout the [contributing document](https://github.com/Shopify/draggable/blob/main/CONTRIBUTING.md).
-
-## Related resources
-
-- [Ember CLI Shim](https://github.com/timrourke/ember-cli-shopify-draggable-shim) on Github by [@timrourke](https://github.com/timrourke)
-- [Ember CLI Shim](https://www.npmjs.com/package/ember-cli-shopify-draggable-shim) on NPM by [@timrourke](https://github.com/timrourke)
+See [CONTRIBUTING.md](CONTRIBUTING.md). Good places to start are marked [good first issue](https://github.com/z00mggwp/draggable/issues?q=is%3Aissue+label%3A%22good+first+issue%22).
 
 ## Copyright
 
-Copyright (c) 2018-present Shopify. See LICENSE.md for further details.
+Copyright (c) 2018-present Shopify. MIT license, see [LICENSE.md](LICENSE.md).

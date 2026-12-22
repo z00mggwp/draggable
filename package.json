@@ -1,12 +1,12 @@
 {
   "name": "@shopify/draggable",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": false,
   "license": "MIT",
-  "description": "The JavaScript Drag & Drop library your grandparents warned you about.",
+  "description": "Drag and drop, sorting and swapping for the mouse, touch and the keyboard. A maintained fork of Shopify/draggable.",
   "author": "Shopify <dev@shopify.com>",
-  "homepage": "https://github.com/Shopify/draggable#readme",
-  "repository": "https://github.com/Shopify/draggable",
+  "homepage": "https://github.com/z00mggwp/draggable#readme",
+  "repository": "https://github.com/z00mggwp/draggable",
   "contributors": [
     {
       "name": "Max Hoffmann",
@@ -14,12 +14,14 @@
     }
   ],
   "bugs": {
-    "url": "https://github.com/Shopify/draggable/issues"
+    "url": "https://github.com/z00mggwp/draggable/issues"
   },
   "keywords": [
-    "shopify",
     "draggable",
     "drag-and-drop",
+    "sortable",
+    "keyboard",
+    "accessibility",
     "es6"
   ],
   "main": "build/cjs/index.cjs",
@@ -31,7 +33,6 @@
     "start": "concurrently \"yarn watch\" \"cd examples && yarn && yarn start\"",
     "build": "yarn build:production",
     "watch": "yarn build:development --watch",
-    "release": "yarn run build:production && changeset publish",
     "lint": "eslint ./src ./test --max-warnings 0",
     "type-check": "tsc -b",
     "esdoc": "esdoc -c esdoc.json",
@@ -79,11 +80,6 @@
     "tsc-alias": "^1.8.8",
     "typescript": "^5.2.2",
     "uglify-js": "^3.17.4"
-  },
-  "publishConfig": {
-    "access": "public",
-    "@shopify:registry": "https://registry.npmjs.org",
-    "provenance": false
   },
   "browserslist": [
     "last 3 chrome versions",
