@@ -1,6 +1,6 @@
 // Runs the built library in a real browser: BROWSER=chromium|firefox|webkit LIBRARY=path/to/index.js
 import assert from 'node:assert/strict';
-import {readFileSync, mkdirSync} from 'node:fs';
+import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
@@ -175,12 +175,14 @@ test('the demo works with keys, and does not overflow', async (t) => {
   t.after(() => page.close());
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('**/draggable.min.js', (route) =>
-    route.fulfill({contentType: 'text/javascript', body: library}),
-  );
+  // Firefox and WebKit do not let a test answer for files of the disk
+  const script = new URL('../demo/draggable.min.js', import.meta.url);
+  writeFileSync(script, library);
+  t.after(() => rmSync(script));
   await page.goto(new URL('../demo/index.html', import.meta.url).href);
   mkdirSync(`${root}pictures`, {recursive: true});
   await frames(page);
+  assert.deepEqual(errors, []);
   // Firefox gives the focus to a new page a moment after it was loaded
   const song = page.locator('.songs li').nth(1);
   for (let i = 0; i < 20 && !(await song.evaluate((element) => element === document.activeElement)); i++) {
