@@ -1,3 +1,5 @@
+> **Note:** This fork is no longer actively maintained. The code and releases stay available.
+
 # Draggable
 
 Drag and drop, sorting and swapping for the mouse, touch **and the keyboard**.
